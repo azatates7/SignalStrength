@@ -46,6 +46,7 @@ export type LanDevice = {
 export type LanScanResult =
   | { status: 'ok'; selfIp: string; prefix: number; gateway: string | null; truncated: boolean; devices: LanDevice[] }
   | { status: 'noWifi' }
+  | { status: 'permission' } // iOS: "yerel ağ" izni verilmedi
   | { status: 'error'; message?: string };
 
 export type WifiScanResult =
@@ -105,6 +106,8 @@ export type CellInfo = {
 };
 export type CellInfoResult = { status: 'ok' | 'permission' | 'unsupported' | 'error'; cells: CellInfo[] };
 
+// iOS'ta (ios/SignalStrengthModule.swift) bulunmayanlar: beep, getCellInfo, getWifiSignal, scanWifi.
+// Bunları kullanan kartlar iOS'ta gösterilmez; getCurrent yalnızca teknolojiyi verir (dbm yok).
 type Events = {
   onSignalChange: (reading: SignalReading) => void;
   onNetworkChange: (info: NetworkInfo) => void;
@@ -123,6 +126,9 @@ declare class SignalStrengthNative extends NativeModule<Events> {
   getNetworkInfo(): NetworkInfo;
   isLocationEnabled(): boolean;
   openLocationSettings(): boolean;
+  /** Yalnızca iOS (Android'de PermissionsAndroid kullanılır; bkz. src/Permissions.ts) */
+  getLocationPermission?(): 'granted' | 'undetermined' | 'blocked';
+  requestLocationPermission?(): Promise<'granted' | 'undetermined' | 'blocked'>;
   getStatusBarHeight(): number;
   getIpInfo(): IpInfo;
   getWifiSignal(): WifiSignal | null;

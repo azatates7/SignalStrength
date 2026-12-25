@@ -5,6 +5,7 @@ import { median } from './Cloudflare';
 
 const BASE = 'https://speed.cloudflare.com';
 export const STABILITY_DURATION_MS = 30_000;
+export const MONITOR_MAX_MS = 60 * 60_000; // Sürekli izleme en fazla 60 dk
 const INTERVAL_MS = 500;
 const TIMEOUT_MS = 2_000; // Bu süreyi aşan istek "kayıp" sayılır
 
@@ -57,12 +58,16 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * Testi çalıştırır; her örnekte onSample çağrılır. isCancelled true dönünce durur.
  * Ölçüm native taraftadır (JS köprüsü gecikmeyi şişirmesin). Native modül yoksa hata fırlatır.
  */
-export async function runStabilityTest(onSample: (ms: number | null) => void, isCancelled: () => boolean) {
+export async function runStabilityTest(
+  onSample: (ms: number | null) => void,
+  isCancelled: () => boolean,
+  durationMs = STABILITY_DURATION_MS,
+) {
   const mod = SignalStrength;
   if (!mod) throw new Error('unavailable');
   const once = () => mod.pingOnce(`${BASE}/__down?bytes=0`, `${BASE}/`, TIMEOUT_MS).catch(() => null);
   await once(); // İlk istek bağlantı kurulumunu (TCP + TLS) içerir, sayılmaz
-  const end = Date.now() + STABILITY_DURATION_MS;
+  const end = Date.now() + durationMs;
   while (Date.now() < end && !isCancelled()) {
     const t0 = Date.now();
     const ms = await once();

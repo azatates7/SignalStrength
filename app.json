@@ -3,16 +3,52 @@
     "name": "Signal Strength",
     "slug": "signal-strength",
     "scheme": "signalstrength",
-    "version": "13.0.0",
+    "version": "14.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.azatates.signalstrength"
+      "bundleIdentifier": "com.azatates.signalstrength",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Used only to show the name of the Wi-Fi network you are connected to. Your location is not read or stored.",
+        "NSLocalNetworkUsageDescription": "Used to list the devices on your Wi-Fi network and to measure your router's DNS response time, only when you start it.",
+        "NSBonjourServices": [
+          "_googlecast._tcp",
+          "_airplay._tcp",
+          "_raop._tcp",
+          "_spotify-connect._tcp",
+          "_ipp._tcp",
+          "_printer._tcp",
+          "_pdl-datastream._tcp",
+          "_hap._tcp",
+          "_smb._tcp",
+          "_companion-link._tcp",
+          "_androidtvremote2._tcp",
+          "_http._tcp"
+        ]
+      },
+      "entitlements": {
+        "com.apple.developer.networking.wifi-info": true
+      },
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          }
+        ]
+      }
     },
     "android": {
       "package": "com.azatates.signalstrength",
-      "versionCode": 13,
+      "versionCode": 14,
       "adaptiveIcon": {
         "backgroundColor": "#0F172A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -54,7 +90,7 @@
       "eas": {
         "projectId": "6108930e-06ff-4a11-a9b3-5a13b0f3e344"
       },
-      "privacyPolicyDate": "2026-11"
+      "privacyPolicyDate": "2026-12"
     }
   }
 }

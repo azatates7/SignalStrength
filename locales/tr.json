@@ -3,6 +3,8 @@
     "app_name": "Sinyal Ölçer"
   },
   "ios": {
-    "CFBundleDisplayName": "Sinyal Ölçer"
+    "CFBundleDisplayName": "Sinyal Ölçer",
+    "NSLocationWhenInUseUsageDescription": "Yalnızca bağlı olduğunuz Wi-Fi ağının adını göstermek için kullanılır. Konumunuz okunmaz ve kaydedilmez.",
+    "NSLocalNetworkUsageDescription": "Yalnızca siz başlattığınızda, Wi-Fi ağınızdaki cihazları listelemek ve modeminizin DNS yanıt süresini ölçmek için kullanılır."
   }
 }

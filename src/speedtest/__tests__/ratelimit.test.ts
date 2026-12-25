@@ -4,7 +4,7 @@ let rl: RateLimit;
 
 beforeEach(() => {
   jest.resetModules();
-  rl = require('../rateLimit');
+  rl = require('../RateLimit');
 });
 
 describe('rateLimit (1 dakikada en fazla 3 test)', () => {

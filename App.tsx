@@ -2,7 +2,6 @@ import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import {
   Linking,
-  Platform,
   Pressable,
   StatusBar as RNStatusBar,
   ScrollView,
@@ -21,11 +20,13 @@ import { SignalChart } from './src/ui/SignalChart';
 import { SoundToggle } from './src/signal/SoundToggle';
 import { SessionCard } from './src/signal/SessionCard';
 import { CellCard } from './src/signal/CellCard';
+import { IosSignalScreen } from './src/signal/IosSignalScreen';
 import { ShortcutsCard } from './src/signal/ShortCutsCard';
 import { ConnectionInfoScreen } from './src/info/ConnectionInfoScreen';
 import { ThemeProvider, useTheme } from './src/Theme';
 import { LanguageProvider, useI18n } from './src/i18n';
 import { AppFooter } from './src/AppFooter';
+import { IS_IOS } from './src/Permissions';
 import { PrivacyPolicyProvider } from './src/privacy/PrivacyPolicy';
 import SignalStrength from './modules/signal-strength';
 
@@ -41,7 +42,7 @@ function statusBarHeight(): number {
   } catch {
     // okunamazsa aşağıdaki varsayılan
   }
-  return Math.max(native, RNStatusBar.currentHeight ?? 0) || 28;
+  return Math.max(native, RNStatusBar.currentHeight ?? 0) || (IS_IOS ? 54 : 28);
 }
 const TABS: Tab[] = ['signal', 'speed', 'info'];
 // Deep link adresi (signalstrength://<ad>) → sekme
@@ -186,7 +187,7 @@ function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
               numberOfLines={2}
               maxFontSizeMultiplier={1.4}
             >
-              {t.tabs[key]}
+              {IS_IOS && key === 'signal' ? t.ios.tab : t.tabs[key]}
             </Text>
           </Pressable>
         );
@@ -222,13 +223,11 @@ function SignalScreen({ active }: { active: boolean }) {
   // Canlı grafik: son 2 dakika, saniyede bir örnek
   const mobileHistory = useSampleHistory(reading?.available ? reading.dbm : null);
 
-  if (Platform.OS !== 'android') {
-    return <Centered text={t.signal.androidOnly} />;
-  }
   if (!reading) return <Centered text={t.signal.reading} />;
   if (reading.reason === 'error') {
     return <ErrorView detail={reading.errorMessage} />;
   }
+  if (IS_IOS) return <IosSignalScreen reading={reading} />;
   if (!reading.available) {
     const reason =
       reading.reason === 'no_service'

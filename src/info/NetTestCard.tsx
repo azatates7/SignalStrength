@@ -1,6 +1,7 @@
 // "DNS hız karşılaştırması" ve "Servislere gecikme" kartları (aynı bileşen, mode ile seçilir).
 // Yalnızca kullanıcı başlatınca ve internet varken çalışır; sonuçlar saklanmaz.
 import { useEffect, useRef, useState } from 'react';
+import { IS_IOS } from '../Permissions';
 import { useI18n } from '../i18n';
 import { Button, Card, Note, Row } from '../ui/UI';
 import { dnsSuggestion, rankResults, runDnsTest, runServiceTest, type LatencyResult } from './NetTests';
@@ -49,7 +50,7 @@ export function NetTestCard({ mode, online, systemDns = [] }: { mode: 'dns' | 's
         />
       ))}
       {status === 'done' && mode === 'dns' ? (
-        <Note>{suggestion ? t.nettest.suggestion(suggestion.name, suggestion.privateDns) : hasSystem ? t.nettest.systemBest : ''}</Note>
+        <Note>{suggestion ? IS_IOS ? t.ios.dnsSuggestion(suggestion.name) : t.nettest.suggestion(suggestion.name, suggestion.privateDns) : hasSystem ? t.nettest.systemBest : ''}</Note>
       ) : null}
       {status === 'error' ? <Note>{t.nettest.failed}</Note> : null}
       <Button

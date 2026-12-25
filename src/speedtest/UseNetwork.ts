@@ -1,7 +1,8 @@
 // Aktif internet bağlantısını (Wi-Fi / mobil veri / yok) izleyen hook.
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Linking, PermissionsAndroid } from 'react-native';
+import { AppState, Linking } from 'react-native';
 import SignalStrength, { type NetworkInfo, type SignalReading, type Technology } from '../../modules/signal-strength';
+import { checkLocation, requestLocation } from '../Permissions';
 
 const NONE: NetworkInfo = { connected: false, validated: false, type: 'none', metered: false, vpn: false };
 
@@ -68,11 +69,8 @@ const locationEnabled = () => {
   }
 };
 
-const FINE = PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION;
-const COARSE = PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION;
-
 /**
- * Bağlı Wi-Fi ağının adı. Android bunu yalnızca konum izni verilmiş ve konum servisi açıkken
+ * Bağlı Wi-Fi ağının adı. Android ve iOS bunu yalnızca konum izni verilmiş ve konum servisi açıkken
  * veriyor; izin, kullanıcı "Göster"e dokunduğunda istenir (uygulama açılışında sorulmaz).
  * Konum servisi kapalıysa "Konumu aç" ile telefonun konum ayarları açılır; kullanıcı konumu açıp
  * uygulamaya döndüğünde ad kendiliğinden yeniden okunur. Ad yine alınamazsa "Tekrar dene".
@@ -101,8 +99,8 @@ export function useWifiName(info: NetworkInfo) {
 
   // İzin varsa adı oku, yoksa "Göster" butonunu göster
   const refresh = useCallback(() => {
-    PermissionsAndroid.check(FINE)
-      .then((granted) => (granted ? load() : setState((s) => (s === 'blocked' ? s : 'needPermission'))))
+    checkLocation()
+      .then((p) => (p === 'granted' ? load() : setState((s) => (p === 'blocked' || s === 'blocked' ? 'blocked' : 'needPermission'))))
       .catch(() => setState('needPermission'));
   }, [load]);
 
@@ -126,9 +124,9 @@ export function useWifiName(info: NetworkInfo) {
   }, [isWifi, ssid, refresh]);
 
   const requestPermission = useCallback(async () => {
-    const r = await PermissionsAndroid.requestMultiple([FINE, COARSE]);
-    if (r[FINE] === PermissionsAndroid.RESULTS.GRANTED) await load();
-    else setState(r[FINE] === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN ? 'blocked' : 'denied');
+    const p = await requestLocation().catch(() => 'denied' as const);
+    if (p === 'granted') await load();
+    else setState(p === 'blocked' ? 'blocked' : 'denied');
   }, [load]);
 
   const openLocationSettings = useCallback(() => {

@@ -2,7 +2,7 @@
 
 export type Verdict = 'ok' | 'maybe' | 'no';
 export type UsageKey = 'web' | 'hdVideo' | 'uhdVideo' | 'videoCall' | 'gaming';
-export type UsageInput = { downloadMbps?: number; uploadMbps?: number; pingMs?: number; jitterMs?: number };
+export type UsageInput = { downloadMbps?: number; uploadMbps?: number; pingMs?: number; jitterMs?: number; loadedDownMs?: number; loadedUpMs?: number };
 
 const grade = (v: number | undefined, ok: number, maybe: number): Verdict =>
   v === undefined ? 'maybe' : v >= ok ? 'ok' : v >= maybe ? 'maybe' : 'no';
@@ -11,6 +11,8 @@ const worst = (...vs: Verdict[]): Verdict => (vs.includes('no') ? 'no' : vs.incl
 
 export function usageVerdicts(r: UsageInput): { key: UsageKey; verdict: Verdict }[] {
   const down = r.downloadMbps;
+  // Görüşme ve oyun için yük altındaki en kötü ping esas alınır (ölçülmediyse boştaki ping); "Yük altında gecikme" notuyla çelişmesin
+  const ping = r.pingMs === undefined ? undefined : Math.max(r.pingMs, r.loadedDownMs ?? 0, r.loadedUpMs ?? 0);
   // Gecikme: düşük olan iyi → eşikleri ters çevirerek değerlendir
   const lowIsGood = (v: number | undefined, ok: number, maybe: number): Verdict =>
     v === undefined ? 'maybe' : v <= ok ? 'ok' : v <= maybe ? 'maybe' : 'no';
@@ -21,11 +23,11 @@ export function usageVerdicts(r: UsageInput): { key: UsageKey; verdict: Verdict 
     { key: 'uhdVideo', verdict: grade(down, 25, 15) },
     {
       key: 'videoCall',
-      verdict: worst(grade(down, 3, 1.5), grade(r.uploadMbps, 3, 1), lowIsGood(r.pingMs, 150, 250)),
+      verdict: worst(grade(down, 3, 1.5), grade(r.uploadMbps, 3, 1), lowIsGood(ping, 150, 250)),
     },
     {
       key: 'gaming',
-      verdict: worst(lowIsGood(r.pingMs, 50, 100), lowIsGood(r.jitterMs ?? 0, 20, 40), grade(down, 3, 1)),
+      verdict: worst(lowIsGood(ping, 50, 100), lowIsGood(r.jitterMs ?? 0, 20, 40), grade(down, 3, 1)),
     },
   ];
 }

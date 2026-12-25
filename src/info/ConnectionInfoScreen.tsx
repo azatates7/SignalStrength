@@ -1,11 +1,12 @@
 // src/info/ConnectionInfoScreen.tsx
 // "Bağlantı Bilgisi" sekmesi: yerel IP, modem (ağ geçidi) IP, dış IP, DNS, statik IP, Wi-Fi sinyali ve VPN durumu.
-// Yerel bilgiler internet kullanmadan Android'den okunur; dış IP, sekme açıkken Cloudflare'in
+// Yerel bilgiler internet kullanmadan telefondan okunur; dış IP, sekme açıkken Cloudflare'in
 // /meta isteğinden (~1 KB, hız testi sekmesindekiyle aynı) alınır.
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import SignalStrength, { type IpInfo } from '../../modules/signal-strength';
 import { AppFooter } from '../AppFooter';
+import { IS_IOS } from '../Permissions';
 import { useI18n, type Strings } from '../i18n';
 import { fetchMeta } from '../speedtest/Cloudflare';
 import { useNetwork } from '../speedtest/UseNetwork';
@@ -110,7 +111,7 @@ export function ConnectionInfoScreen({ active }: { active: boolean }) {
         <Row
           label={t.ipinfo.staticIp}
           value={connected ? staticText(ip, t) : undefined}
-          sub={t.ipinfo.staticHint}
+          sub={IS_IOS && ip.assignment === 'unknown' ? t.ios.staticHint : t.ipinfo.staticHint}
           placeholder={connected ? t.common.unknown : none}
           last
         />
@@ -140,8 +141,9 @@ export function ConnectionInfoScreen({ active }: { active: boolean }) {
       <DropsCard info={info} />
       {info.type === 'wifi' ? (
         <>
-          <WifiSurveyCard />
-          <WifiChannelCard />
+          {/* iOS Wi-Fi sinyalini ve çevredeki ağları uygulamalara vermez */}
+          {IS_IOS ? null : <WifiSurveyCard />}
+          {IS_IOS ? null : <WifiChannelCard />}
           <DevicesCard />
         </>
       ) : null}

@@ -26,6 +26,13 @@ describe('usageVerdicts', () => {
     expect(v.videoCall).toBe('no');
   });
 
+  it('oyun ve görüşmede yük altındaki ping esas alınır', () => {
+    const r = { downloadMbps: 86, uploadMbps: 18, pingMs: 14, jitterMs: 3 };
+    expect(verdicts(r).gaming).toBe('ok');
+    expect(verdicts({ ...r, loadedDownMs: 52, loadedUpMs: 96 })).toMatchObject({ gaming: 'maybe', videoCall: 'ok', web: 'ok' });
+    expect(verdicts({ ...r, loadedUpMs: 2000 })).toMatchObject({ gaming: 'no', videoCall: 'no' });
+  });
+
   it('yükleme ölçülemediyse görüntülü görüşme en iyi ihtimalle sınırda', () => {
     expect(verdicts({ downloadMbps: 100, pingMs: 20 }).videoCall).toBe('maybe');
   });

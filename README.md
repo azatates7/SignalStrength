@@ -23,7 +23,7 @@ Telefonun o anki mobil şebeke çekim gücünü **internet bağlantısı gerekti
 - **Son test zamanı:** "Tekrar Test Et" butonunun altında son testin tarihi ve saati görünür.
 - **Tek dokunuşla tema:** Üst paneldeki buton o anki temayı gösterir (koyu temada 🌙, açık temada ☀️); dokununca açık ve koyu tema arasında geçiş yapar. Uzun basınca telefonun temasına döner. Seçim hatırlanır.
 - **Gereksiz izin istemez:** Telefon izni gerekmez. Konum izni yalnızca Wi-Fi adını görmek için, kullanıcı "Göster"e dokunduğunda istenir (Android bunu zorunlu tutuyor). Sinyal sekmesi internet kullanmaz. İnternet yalnızca kullanıcı hız testini başlattığında kullanılır. Uygulama hiçbir veri toplamaz veya saklamaz.
-- **Mobil veride veri koruması:** Hız testi mobil veride kendiliğinden başlamaz. Ne kadar veri kullanacağını anlatan bir bilgi kutusu gösterilir, test kullanıcı başlatınca çalışır ve en fazla yaklaşık 100 MB kullanır. Wi-Fi'de test otomatik başlar.
+- **Mobil veride veri koruması:** Hız testi mobil veride kendiliğinden başlamaz. Önce test boyutu seçilir: hafif test (en fazla yaklaşık 10 MB, varsayılan) ya da tam test (en fazla yaklaşık 100 MB). Hafif test çok hızlı hatlarda gerçek hızdan düşük gösterebilir. Wi-Fi'de test otomatik başlar.
 - **Bağlantı Bilgisi sekmesi:** Cihazın yerel IP'si, IPv6, modem / ağ geçidi IP'si, dış (internet) IP, DNS ve statik IP var/yok bilgisi. Statik IP bilgisi telefonun yerel IP'si içindir; servis sağlayıcının sabit dış IP verip vermediği telefondan anlaşılamaz.
 - **VPN kontrolü:** Bağlantı Bilgisi sekmesinde VPN'in açık olup olmadığı gösterilir. VPN açıkken dış IP'nin ve hız testinin VPN sunucusu üzerinden olduğu belirtilir; VPN açılıp kapanınca hız testi yenilenir.
 - **Konum kapalıysa yönlendirme:** Wi-Fi adı için konum izni verilmiş ama telefonun konum servisi kapalıysa "Konumu aç" butonu konum ayarlarını açar; geri dönünce ad kendiliğinden okunur.
@@ -74,7 +74,13 @@ Telefonun o anki mobil şebeke çekim gücünü **internet bağlantısı gerekti
 | 7 – 8 (API 24–27) | Kurulur, açılınca "Android 9 ve üzeri gerekli" mesajı gösterilir |
 | 6 ve altı | Kurulamaz (React Native'in alt sınırı API 24) |
 
-**iOS desteklenmiyor.** Apple, sinyal gücünü (dBm, çubuk sayısı) hiçbir public API ile vermiyor.
+**iOS (kısmi; derleniyor, henüz iPhone'da denenmedi).** Apple sinyal gücünü (dBm, çubuk sayısı), operatör adını, baz istasyonunu, Wi-Fi sinyalini ve çevredeki Wi-Fi ağlarını uygulamalara vermiyor. iPhone'da şunlar için kod var: hız testi, yük altında gecikme, kararlılık / sürekli izleme, paket hızı, bağlantı bilgisi, VPN, kopma kaydı, DNS ve servis gecikmesi, ağdaki cihazlar. İlk sekmede sinyal yerine ağ türü (5G SA / NSA, 4G…) gösterilir. Widget'lar ve ikon kısayolları yok.
+
+Mac olmadan derlemek için (Expo hesabı yeterli, simülatör sürümü üretir):
+
+```bash
+npx eas-cli@latest build -p ios --profile ios-simulator
+```
 
 ## Teknoloji
 

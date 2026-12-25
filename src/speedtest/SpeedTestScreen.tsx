@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Text, View, type ViewInstance } from 'react-native';
 import type { NetworkInfo } from '../../modules/signal-strength';
 import { AppFooter } from '../AppFooter';
+import { IS_IOS } from '../Permissions';
 import { useI18n, type Lang, type Strings } from '../i18n';
 import { cityName } from '../i18n/Strings';
 import { techLabel } from '../signal/Levels';
@@ -27,12 +28,16 @@ import { ShareCard } from './ShareCard';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
 import { useCellularName, useNetwork, useWifiName, type WifiNameState } from './UseNetwork';
+import { BloatCard } from './BloatCard';
+import { METERED_LIMITS, MeteredCard, type MeteredMode } from './MeteredCard';
+import { PlanCard } from './PlanCard';
 import { StabilityCard } from './StabilityCard';
 import { UsageCard } from './UsageCard';
 import { averagesByType, downloadTrend, type Average } from './Summary';
 import { shareHistory } from './ExportHistory';
 import { Sparkline } from '../ui/Sparkline';
 import { SpeedGauge } from '../ui/SpeedGauge';
+import { Card } from '../ui/UI';
 import { haptic } from '../ui/Haptics';
 import { onSuccessfulTest } from '../review/Review';
 
@@ -41,8 +46,7 @@ const SAMPLE_EVERY_MS = 200;
 const MAX_SAMPLES = 150;
 type Series = { download: number[]; upload: number[] };
 
-// Kotalı bağlantıda (mobil veri) yön başına en fazla bu kadar veri harcanır
-const METERED_LIMIT = 50e6;
+// Yön başına veri sınırı; kotalı bağlantıda (mobil veri) sınırlar MeteredCard'da
 const UNMETERED_LIMIT = 300e6;
 
 // Durum etiketleri: [Mükemmel, İyi, Orta] alt sınırları; altı "Zayıf"
@@ -75,8 +79,8 @@ export function SpeedTestScreen({ active, startRequest = 0 }: { active: boolean;
   const [values, setValues] = useState<Partial<SpeedResult>>({});
   const tokenRef = useRef<CancelToken | undefined>(undefined);
   const [waitSec, setWaitSec] = useState(0); // Deneme sınırı dolduysa kalan süre
-  // Mobil veride bu bağlantıda en az bir test başlatıldı mı (başlatılınca veri uyarısı kalkar)
-  const [meteredTested, setMeteredTested] = useState(false);
+  // Mobil veride test boyutu; uygulama her açıldığında hafif testle başlar
+  const [meteredMode, setMeteredMode] = useState<MeteredMode>('light');
   const autoPending = useRef(false);
   // Son 20 test (telefonda saklanır) ve bu oturumdaki son başarılı test (paylaşmak için)
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
@@ -157,7 +161,6 @@ export function SpeedTestScreen({ active, startRequest = 0 }: { active: boolean;
     tokenRef.current = undefined; // Durdurulan testin geç gelen sonuçları ekrana yazılmasın
     setPhase(undefined);
     setLiveMbps(undefined);
-    setMeteredTested(false); // Yeni bağlantıda mobil veri uyarısı yeniden gösterilir
     if (info.type === 'none') {
       setValues({});
       setError(undefined);
@@ -203,7 +206,6 @@ export function SpeedTestScreen({ active, startRequest = 0 }: { active: boolean;
     // Bu test yerine yenisi başlatıldıysa eski testin sonuçları ekrana yazılmaz
     const current = () => tokenRef.current === token;
     setStatus('running');
-    if (info.metered) setMeteredTested(true);
     setError(undefined);
     setValues({});
     setLastEntry(undefined);
@@ -237,7 +239,7 @@ export function SpeedTestScreen({ active, startRequest = 0 }: { active: boolean;
             setLiveMbps(undefined);
           }
         },
-        info.metered ? METERED_LIMIT : UNMETERED_LIMIT,
+        info.metered ? METERED_LIMITS[meteredMode] : UNMETERED_LIMIT,
       );
       if (!current()) return;
       setValues(result);
@@ -288,7 +290,7 @@ export function SpeedTestScreen({ active, startRequest = 0 }: { active: boolean;
   const uploading = running && phase === 'upload';
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <ConnectionCard info={info} meta={meta} metaFailed={metaFailed} />
 
       {/* Ana gösterge: test sırasında canlı hız, bitince indirme hızı */}
@@ -348,15 +350,8 @@ export function SpeedTestScreen({ active, startRequest = 0 }: { active: boolean;
         />
       </View>
 
-      {/* Mobil veri bilgilendirmesi: test başlatılana kadar görünür */}
-      {online && info.metered && !meteredTested ? (
-        <View style={[styles.infoBox, { backgroundColor: c.card, borderLeftColor: tone('#f59e0b') }]}>
-          <Text style={[styles.infoTitle, { color: c.text }]}>{t.speed.meteredTitle}</Text>
-          <Text style={[styles.infoText, { color: c.textSoft }]}>
-            {t.speed.meteredBody(Math.round((METERED_LIMIT * 2) / 1e6))}
-          </Text>
-        </View>
-      ) : null}
+      {/* Mobil veri: hafif / tam test seçimi (test sürerken gizli) */}
+      {online && info.metered && !running ? <MeteredCard mode={meteredMode} onChange={setMeteredMode} /> : null}
 
       <Pressable
         onPress={running ? () => tokenRef.current?.cancel() : () => start()}
@@ -374,7 +369,9 @@ export function SpeedTestScreen({ active, startRequest = 0 }: { active: boolean;
               ? t.speed.wait(waitSec)
               : status === 'done' || status === 'error'
                 ? t.speed.retest
-                : t.speed.start}
+                : info.metered && meteredMode === 'light'
+                  ? t.speed.startLight
+                  : t.speed.start}
         </Text>
       </Pressable>
       {status === 'done' && lastEntry ? (
@@ -410,6 +407,10 @@ export function SpeedTestScreen({ active, startRequest = 0 }: { active: boolean;
         <Text style={[styles.note, { color: c.textMuted }]}>{t.speed.dataUsed(Math.round(values.bytesUsed / 1e6))}</Text>
       ) : null}
 
+      {status === 'done' ? <BloatCard result={values} /> : null}
+
+      <PlanCard info={info} result={lastEntry} history={history} />
+
       {status === 'done' && values.downloadMbps !== undefined ? <UsageCard result={values} /> : null}
 
       <StabilityCard online={online} disabled={running} onRunningChange={setStabilityRunning} />
@@ -423,11 +424,7 @@ export function SpeedTestScreen({ active, startRequest = 0 }: { active: boolean;
         }}
       />
 
-      <View style={[styles.card, { backgroundColor: c.card }]}>
-        <Explain title={t.speed.ping} text={t.speed.explainPing} />
-        <Explain title={t.speed.download} text={t.speed.explainDownload} />
-        <Explain title={t.speed.upload} text={t.speed.explainUpload} last />
-      </View>
+      <ExplainCard />
 
       <Text style={[styles.source, { color: c.textFaint }]}>{t.speed.source}</Text>
       <AppFooter style={styles.version} />
@@ -496,9 +493,9 @@ function WifiNameRow({
   const { t } = useI18n();
   const action =
     state === 'needPermission' || state === 'denied'
-      ? { label: t.conn.show, onPress: requestPermission, hint: t.conn.locationHint }
+      ? { label: t.conn.show, onPress: requestPermission, hint: IS_IOS ? t.ios.locationHint : t.conn.locationHint }
       : state === 'blocked'
-        ? { label: t.conn.openSettings, onPress: openSettings, hint: t.conn.locationHint }
+        ? { label: t.conn.openSettings, onPress: openSettings, hint: IS_IOS ? t.ios.locationHint : t.conn.locationHint }
         : state === 'locationOff'
           ? // İzin var ama telefonun konum servisi kapalı: konum ayarlarına yönlendir
             { label: t.conn.turnOnLocation, onPress: openLocationSettings, hint: t.conn.locationOffHint }
@@ -604,13 +601,34 @@ function ResultTile({
   );
 }
 
-function Explain({ title, text, last }: { title: string; text: string; last?: boolean }) {
+// Ping / indirme / yükleme açıklamaları; satıra dokununca açılır
+function ExplainCard() {
   const { colors: c } = useTheme();
+  const { t } = useI18n();
+  const [open, setOpen] = useState<string>();
+  const items = [
+    { key: 'ping', title: t.speed.ping, text: t.speed.explainPing },
+    { key: 'download', title: t.speed.download, text: t.speed.explainDownload },
+    { key: 'upload', title: t.speed.upload, text: t.speed.explainUpload },
+  ];
   return (
-    <View style={!last && styles.explainGap}>
-      <Text style={[styles.explainTitle, { color: c.text }]}>{title}</Text>
-      <Text style={[styles.explainText, { color: c.textSoft }]}>{text}</Text>
-    </View>
+    <Card title={t.speed.explainTitle}>
+      {items.map(({ key, title, text }, i) => (
+        <Pressable
+          key={key}
+          onPress={() => setOpen((o) => (o === key ? undefined : key))}
+          style={[styles.explain, i < items.length - 1 && { borderBottomColor: c.barOff, borderBottomWidth: StyleSheet.hairlineWidth }]}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open === key }}
+        >
+          <View style={styles.explainHeader}>
+            <Text style={[styles.explainTitle, { color: c.text }]}>{title}</Text>
+            <Text style={[styles.explainTitle, { color: c.textMuted }]}>{open === key ? '−' : '+'}</Text>
+          </View>
+          {open === key ? <Text style={[styles.explainText, { color: c.textSoft }]}>{text}</Text> : null}
+        </Pressable>
+      ))}
+    </Card>
   );
 }
 
@@ -801,9 +819,6 @@ const styles = StyleSheet.create({
   tileUnit: { fontSize: 12 },
   tileSub: { fontSize: 11, marginTop: 6, textAlign: 'center' },
   badge: { fontSize: 12, fontWeight: '600', borderWidth: 1, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, marginTop: 8, overflow: 'hidden', maxWidth: '100%' },
-  infoBox: { borderRadius: 14, borderLeftWidth: 4, padding: 14, marginBottom: 12 },
-  infoTitle: { fontSize: 14, fontWeight: '700' },
-  infoText: { fontSize: 13, lineHeight: 19, marginTop: 4 },
   button: { borderRadius: 14, paddingVertical: 16, alignItems: 'center', marginBottom: 8 },
   buttonText: { fontSize: 17, fontWeight: '700' },
   note: { fontSize: 13, textAlign: 'center', marginBottom: 8, lineHeight: 18 },
@@ -826,9 +841,10 @@ const styles = StyleSheet.create({
   avgRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingVertical: 4, flexWrap: 'wrap' },
   exportRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, flexWrap: 'wrap' },
   exportButton: { borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 },
-  liveChart: { alignSelf: 'stretch', marginTop: 12, gap: 2 },
+  liveChart: { alignSelf: 'stretch', paddingHorizontal: 16, marginTop: 12, gap: 2 },
   chartLabel: { fontSize: 12, fontWeight: '600', marginTop: 4 },
-  explainGap: { marginBottom: 12 },
+  explain: { paddingVertical: 11 },
+  explainHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   explainTitle: { fontSize: 14, fontWeight: '600' },
   explainText: { fontSize: 13, lineHeight: 19, marginTop: 2 },
   source: { fontSize: 12, textAlign: 'center', marginTop: 4 },

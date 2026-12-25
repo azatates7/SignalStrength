@@ -8,7 +8,7 @@
       ],
       [
         "Uygulama",
-        "Sinyal Ölçer (Signal Strength), Android"
+        "Sinyal Ölçer (Signal Strength), Android ve iOS"
       ],
       [
         "Geliştirici",
@@ -140,6 +140,20 @@
         "p": "Sinyal gücünü ve 5G türünü (SA / NSA) okumak için ek bir izin gerekmez."
       },
       {
+        "h2": "iPhone (iOS) sürümü"
+      },
+      {
+        "p": "Apple bazı bilgileri uygulamalara vermediği için iPhone sürümü sinyal gücünü, operatör adını, baz istasyonu bilgisini, Wi-Fi sinyalini ve çevredeki Wi-Fi ağlarını **okumaz**; widget ve Hızlı Ayarlar kutucuğu da yoktur. Yukarıdaki açıklamalar diğer özellikler için iPhone'da da geçerlidir. Farklar şunlardır:"
+      },
+      {
+        "list": [
+          "**Konum izni** yalnızca siz \"Göster\"e dokunduğunuzda, bağlı olduğunuz Wi-Fi ağının adını göstermek için istenir. Konumunuz okunmaz, kaydedilmez ve gönderilmez.",
+          "**Yerel ağ izni** yalnızca siz ağdaki cihazları taradığınızda ya da DNS hız karşılaştırmasını başlattığınızda istenebilir. Cihaz taraması ev ağınızdan dışarı çıkmaz.",
+          "Değerlendirme penceresi Google Play yerine App Store'a aittir; puanınızı uygulama görmez.",
+          "İzinleri Ayarlar > Sinyal Ölçer bölümünden istediğiniz zaman geri alabilirsiniz."
+        ]
+      },
+      {
         "h2": "Çocukların gizliliği"
       },
       {
@@ -168,7 +182,7 @@
       ],
       [
         "App",
-        "Signal Strength (Sinyal Ölçer), Android"
+        "Signal Strength (Sinyal Ölçer), Android and iOS"
       ],
       [
         "Developer",
@@ -298,6 +312,20 @@
       },
       {
         "p": "Reading signal strength and the 5G type (SA / NSA) requires no additional permission."
+      },
+      {
+        "h2": "iPhone (iOS) version"
+      },
+      {
+        "p": "Because Apple does not give some information to apps, the iPhone version does **not** read signal strength, the carrier name, cell tower information, the Wi-Fi signal or nearby Wi-Fi networks, and it has no widgets or Quick Settings tile. For the other features, the descriptions above also apply on iPhone. The differences are:"
+      },
+      {
+        "list": [
+          "**Location permission** is requested only when you tap \"Show\", to display the name of the Wi-Fi network you are connected to. Your location is not read, stored or sent.",
+          "**Local network permission** may be requested only when you scan for devices on the network or start the DNS speed comparison. The device scan does not leave your home network.",
+          "The rating window belongs to the App Store instead of Google Play; the app does not see your rating.",
+          "You can withdraw permissions at any time in Settings > Signal Strength."
+        ]
       },
       {
         "h2": "Children's privacy"
